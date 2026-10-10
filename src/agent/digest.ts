@@ -19,7 +19,7 @@ export interface DigestOutcome {
   usage: Usage;
 }
 
-const FILTER_MAX_TOKENS = 1_000;
+const FILTER_MAX_TOKENS = 2_000;
 const DIGEST_MAX_TOKENS = 8_000;
 const MAX_TAGS = 4;
 
@@ -52,6 +52,8 @@ export async function filterCandidates(
     jsonSchema: filterResultJsonSchema,
     zodSchema: FilterResult,
     maxTokens: FILTER_MAX_TOKENS,
+    // У Haiku 5.5 адаптивное мышление включено по умолчанию (effort medium) — для отбора по заголовкам оно не нужно.
+    effort: "low",
   });
 
   const selected = [...new Set(data.relevant)]

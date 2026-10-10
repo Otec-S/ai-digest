@@ -11,7 +11,7 @@ const topicDefaultsSchema = z.object({
   language: z.string().min(2),
   model: z.string().min(1),
   /** Дешёвая модель для предварительного отбора по заголовкам/сниппетам. */
-  filter_model: z.string().min(1).default("claude-haiku-4-5"),
+  filter_model: z.string().min(1).default("claude-haiku-5-5"),
   /** Сколько кандидатов после эвристического ранжирования отдаётся на предварительный отбор. */
   max_candidates_to_filter: z.number().int().positive().default(40),
 });

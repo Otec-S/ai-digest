@@ -16,7 +16,7 @@ const topic: TopicConfig = {
   max_articles_to_fetch: 15,
   language: "ru",
   model: "claude-sonnet-5-5",
-  filter_model: "claude-haiku-4-5",
+  filter_model: "claude-haiku-5-5",
   max_candidates_to_filter: 40,
 };
 

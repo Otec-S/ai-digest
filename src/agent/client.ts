@@ -21,6 +21,8 @@ export function addUsage(a: Usage, b: Usage): Usage {
 /** Цены $ за 1M токенов (вход / выход). Для неизвестной модели стоимость считается как 0 с предупреждением в логе. */
 const PRICES_PER_MTOK: Record<string, { input: number; output: number }> = {
   "claude-haiku-4-5": { input: 1, output: 5 },
+  // Для промптов до 100K токенов; выше — $0.50 / $2.50. Фильтр по заголовкам этот порог не превышает.
+  "claude-haiku-5-5": { input: 0.1, output: 0.5 },
   "claude-sonnet-5": { input: 2, output: 10 },
   "claude-sonnet-5-5": { input: 2, output: 10 },
   "claude-sonnet-4-6": { input: 3, output: 15 },
