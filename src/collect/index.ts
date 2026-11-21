@@ -29,7 +29,10 @@ export async function collectCandidates(
   let fromSearch: Candidate[] = [];
   if (topic.search_queries.length > 0) {
     if (tavilyApiKey) {
-      fromSearch = await collectFromSearch(new TavilyProvider(tavilyApiKey), topic.search_queries);
+      const days = Math.max(1, Math.ceil((Date.now() - sinceMs) / (24 * 60 * 60 * 1000)));
+      fromSearch = (
+        await collectFromSearch(new TavilyProvider(tavilyApiKey), topic.search_queries, days)
+      ).filter((candidate) => candidate.publishedAt !== null); // без даты не можем проверить свежесть
     } else {
       logger.warn(
         { topic: topic.id },

@@ -17,14 +17,14 @@ interface TavilySearchResponse {
 }
 
 export interface SearchProvider {
-  search(query: string): Promise<Candidate[]>;
+  search(query: string, days: number): Promise<Candidate[]>;
 }
 
 /** Провайдер поиска через Tavily API (https://tavily.com) — используется для добора кандидатов по search_queries. */
 export class TavilyProvider implements SearchProvider {
   constructor(private readonly apiKey: string) {}
 
-  async search(query: string): Promise<Candidate[]> {
+  async search(query: string, days: number): Promise<Candidate[]> {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), SEARCH_TIMEOUT_MS);
 
@@ -37,6 +37,9 @@ export class TavilyProvider implements SearchProvider {
           query,
           max_results: MAX_RESULTS_PER_QUERY,
           search_depth: "basic",
+          // topic "news" отдаёт published_date и поддерживает фильтр days
+          topic: "news",
+          days,
         }),
         signal: controller.signal,
       });
@@ -64,8 +67,9 @@ export class TavilyProvider implements SearchProvider {
 export async function collectFromSearch(
   provider: SearchProvider,
   queries: string[],
+  days: number,
 ): Promise<Candidate[]> {
-  const results = await Promise.allSettled(queries.map((query) => provider.search(query)));
+  const results = await Promise.allSettled(queries.map((query) => provider.search(query, days)));
 
   const candidates: Candidate[] = [];
   results.forEach((result, index) => {
