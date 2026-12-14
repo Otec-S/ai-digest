@@ -16,6 +16,7 @@ topics:
       - https://huggingface.co/blog/feed.xml
       - https://hnrss.org/newest?q=AI+OR+LLM&points=100
       - http://export.arxiv.org/rss/cs.AI
+      - https://github.com/anthropics/claude-code/releases.atom
     search_queries:
       - "AI model release"
       - "LLM agent framework launch"
@@ -24,3 +25,4 @@ topics:
       Важно: релизы моделей, инструменты для разработчиков, агентные фреймворки, MCP,
       практические техники промптинга. Не важно: инвестраунды, кадровые перестановки,
       общие рассуждения о будущем AI, хайп без технической сути.
+      Из релизов Claude Code брать только новые функции, не багфиксы.
