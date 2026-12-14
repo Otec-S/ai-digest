@@ -15,7 +15,7 @@ topics:
       - https://blog.google/technology/ai/rss/
       - https://huggingface.co/blog/feed.xml
       - https://hnrss.org/newest?q=AI+OR+LLM&points=100
-      - http://export.arxiv.org/rss/cs.AI
+      - https://rss.arxiv.org/rss/cs.AI
       - https://github.com/anthropics/claude-code/releases.atom
     search_queries:
       - "AI model release"
