@@ -11,9 +11,9 @@ const topicDefaultsSchema = z.object({
   language: z.string().min(2),
   model: z.string().min(1),
   /** Дешёвая модель для предварительного отбора по заголовкам/сниппетам. */
-  filter_model: z.string().min(1).default("claude-haiku-5-5"),
+  filter_model: z.string().min(1).optional(),
   /** Сколько кандидатов после эвристического ранжирования отдаётся на предварительный отбор. */
-  max_candidates_to_filter: z.number().int().positive().default(40),
+  max_candidates_to_filter: z.number().int().positive().optional(),
 });
 
 const topicOverridesSchema = topicDefaultsSchema.partial().extend({
@@ -31,7 +31,14 @@ const rawConfigSchema = z.object({
   topics: z.array(topicOverridesSchema).min(1),
 });
 
+// Значения по умолчанию заданы вне схемы: в zod 4 .partial() не отменяет .default(),
+// и умолчание из кода перекрывало бы значение из defaults.
+const DEFAULT_FILTER_MODEL = "claude-haiku-5-5";
+const DEFAULT_MAX_CANDIDATES_TO_FILTER = 40;
+
 export type TopicConfig = z.infer<typeof topicDefaultsSchema> & {
+  filter_model: string;
+  max_candidates_to_filter: number;
   id: string;
   title: string;
   feeds: string[];
@@ -70,8 +77,9 @@ export function loadConfig(path: string): AppConfig {
       max_articles_to_fetch: topic.max_articles_to_fetch ?? parsed.defaults.max_articles_to_fetch,
       language: topic.language ?? parsed.defaults.language,
       model: topic.model ?? parsed.defaults.model,
-      filter_model: topic.filter_model ?? parsed.defaults.filter_model,
-      max_candidates_to_filter: topic.max_candidates_to_filter ?? parsed.defaults.max_candidates_to_filter,
+      filter_model: topic.filter_model ?? parsed.defaults.filter_model ?? DEFAULT_FILTER_MODEL,
+      max_candidates_to_filter: 
+        topic.max_candidates_to_filter ?? parsed.defaults.max_candidates_to_filter ?? DEFAULT_MAX_CANDIDATES_TO_FILTER,
     };
   });
 

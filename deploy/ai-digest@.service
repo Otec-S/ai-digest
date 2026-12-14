@@ -14,7 +14,10 @@ EnvironmentFile=/opt/ai-digest/.env
 # не даст их примонтировать) — создаём их сами на каждый запуск, mkdir -p безопасен для повторного вызова.
 ExecStartPre=/bin/mkdir -p /opt/ai-digest/data /opt/ai-digest/reports
 ExecStart=/usr/bin/node /opt/ai-digest/dist/index.js run --topic=%i
-TimeoutStartSec=600
+# Больше жёсткого лимита приложения (10 минут), чтобы оно успело записать ошибку и отправить алерт
+TimeoutStartSec=660
+# Код 2 — приложение само отправило алерт, OnFailure не нужен
+SuccessExitStatus=2
 
 # Небольшое ужесточение окружения — сервис не должен писать за пределы своей рабочей директории
 NoNewPrivileges=true

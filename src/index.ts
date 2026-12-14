@@ -13,7 +13,7 @@ import type { Candidate } from "./collect/types.js";
 import { loadEnv, requireTelegramConfig } from "./env.js";
 import { renderMarkdownReport, reportPath, writeMarkdownReport } from "./render/markdown.js";
 import { formatDigestMessages, sendDigest } from "./render/telegram.js";
-import { notifyFailure } from "./notify.js";
+import { failureExitCode, notifyFailure } from "./notify.js";
 import { logger } from "./logger.js";
 
 const DEFAULT_CONFIG_PATH = "config/topics.yaml";
@@ -213,8 +213,8 @@ program
       process.exit(0);
     } catch (error) {
       logger.error({ error: error instanceof Error ? error.message : String(error) }, "Запуск завершился ошибкой");
-      await notifyFailure(options.topic, error);
-      process.exit(1);
+      const alertSent = await notifyFailure(options.topic, error);
+      process.exit(failureExitCode(alertSent));
     }
   });
 
