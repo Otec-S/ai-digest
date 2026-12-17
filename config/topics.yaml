@@ -9,14 +9,16 @@ topics:
   - id: ai-industry
     title: "Новинки AI-индустрии"
     feeds:
-      # У Anthropic нет официального RSS — используем Google News по site:anthropic.com
-      - https://news.google.com/rss/search?q=site:anthropic.com&hl=en-US&gl=US&ceid=US:en
       - https://openai.com/blog/rss.xml
       - https://blog.google/technology/ai/rss/
       - https://huggingface.co/blog/feed.xml
       - https://hnrss.org/newest?q=AI+OR+LLM&points=100
       - https://rss.arxiv.org/rss/cs.AI
       - https://github.com/anthropics/claude-code/releases.atom
+    # У Anthropic нет RSS: статьи разбираются из HTML страниц (src/collect/anthropic.ts)
+    anthropic_pages:
+      - https://www.anthropic.com/news
+      - https://www.anthropic.com/engineering
     search_queries:
       - "AI model release"
       - "LLM agent framework launch"

@@ -1,5 +1,6 @@
 import type { TopicConfig } from "../config.js";
 import { logger } from "../logger.js";
+import { collectFromAnthropicPages } from "./anthropic.js";
 import { collectFromFeeds } from "./rss.js";
 import { collectFromSearch, TavilyProvider } from "./search.js";
 import { fetchArticleText } from "./fetchArticle.js";
@@ -24,7 +25,10 @@ export async function collectCandidates(
   sinceMs: number,
   tavilyApiKey?: string,
 ): Promise<Candidate[]> {
-  const fromFeeds = await collectFromFeeds(topic.feeds);
+  const [fromFeeds, fromAnthropic] = await Promise.all([
+    collectFromFeeds(topic.feeds),
+    collectFromAnthropicPages(topic.anthropic_pages),
+  ]);
 
   let fromSearch: Candidate[] = [];
   if (topic.search_queries.length > 0) {
@@ -41,7 +45,7 @@ export async function collectCandidates(
     }
   }
 
-  return [...fromFeeds, ...fromSearch].filter(
+  return [...fromFeeds, ...fromAnthropic, ...fromSearch].filter(
     (candidate) => isRecent(candidate, sinceMs) && !matchesExcludeKeywords(candidate, topic.exclude_keywords),
   );
 }

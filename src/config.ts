@@ -20,6 +20,8 @@ const topicOverridesSchema = topicDefaultsSchema.partial().extend({
   id: z.string().regex(slugPattern, "id должен быть slug: только [a-z0-9-]"),
   title: z.string().min(1),
   feeds: z.array(z.string().url()).default([]),
+  /** Страницы-листинги anthropic.com (/news, /engineering): у Anthropic нет RSS, статьи берутся из HTML. */
+  anthropic_pages: z.array(z.string().url()).default([]),
   search_queries: z.array(z.string()).default([]),
   keywords: z.array(z.string()).default([]),
   exclude_keywords: z.array(z.string()).default([]),
@@ -42,6 +44,7 @@ export type TopicConfig = z.infer<typeof topicDefaultsSchema> & {
   id: string;
   title: string;
   feeds: string[];
+  anthropic_pages: string[];
   search_queries: string[];
   keywords: string[];
   exclude_keywords: string[];
@@ -68,6 +71,7 @@ export function loadConfig(path: string): AppConfig {
       id: topic.id,
       title: topic.title,
       feeds: topic.feeds,
+      anthropic_pages: topic.anthropic_pages,
       search_queries: topic.search_queries,
       keywords: topic.keywords,
       exclude_keywords: topic.exclude_keywords,

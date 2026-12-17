@@ -7,6 +7,7 @@ const baseTopic: TopicConfig = {
   id: "t",
   title: "t",
   feeds: [],
+  anthropic_pages: [],
   search_queries: ["LLM agent framework launch"],
   keywords: [],
   exclude_keywords: [],

@@ -28,6 +28,16 @@ describe("loadConfig", () => {
     expect(topic).toMatchObject({ filter_model: "claude-haiku-5-5", max_candidates_to_filter: 40 });
   });
 
+  it("читает anthropic_pages темы и по умолчанию оставляет список пустым", () => {
+    const [withPages] = load("", "    anthropic_pages:\n      - https://www.anthropic.com/news\n").topics;
+    expect(withPages?.anthropic_pages).toEqual(["https://www.anthropic.com/news"]);
+    expect(load("").topics[0]?.anthropic_pages).toEqual([]);
+  });
+
+  it("отклоняет anthropic_pages не с адресом", () => {
+    expect(() => load("", "    anthropic_pages: [not-a-url]\n")).toThrow();
+  });
+
   it("отклоняет дублирующиеся id", () => {
     expect(() => load("", "", 2)).toThrow("Дублирующийся id");
   });

@@ -7,6 +7,7 @@ const topic: TopicConfig = {
   id: "ai-industry",
   title: "Новинки AI-индустрии",
   feeds: [],
+  anthropic_pages: [],
   search_queries: [],
   keywords: [],
   exclude_keywords: [],
