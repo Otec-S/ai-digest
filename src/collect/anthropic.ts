@@ -12,9 +12,13 @@ const BROWSER_USER_AGENT =
 
 const silentConsole = new VirtualConsole();
 
-/** "Dec 10, 2026" -> ISO в UTC. Неразобранная дата даёт null. */
+/**
+ * "Dec 10, 2026" -> ISO в UTC. Страница даёт только день без времени, поэтому берём конец дня:
+ * с полуночью статья дня D в утреннем запуске дня D+1 выходила бы за суточное окно и терялась.
+ * Неразобранная дата даёт null.
+ */
 function parseListingDate(text: string): string | null {
-  const ms = Date.parse(`${text.trim()} UTC`);
+  const ms = Date.parse(`${text.trim()} 23:59:59 UTC`);
   return Number.isNaN(ms) ? null : new Date(ms).toISOString();
 }
 

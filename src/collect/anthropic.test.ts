@@ -17,7 +17,7 @@ describe("parseAnthropicListing", () => {
   });
 
   it("берёт дату из <time> и приводит её к ISO (UTC)", () => {
-    expect(byUrl("https://www.anthropic.com/news/risk-report-updates")?.publishedAt).toBe("2026-12-10T00:00:00.000Z");
+    expect(byUrl("https://www.anthropic.com/news/risk-report-updates")?.publishedAt).toBe("2026-12-10T23:59:59.000Z");
   });
 
   it("кладёт описание карточки в snippet без заголовка", () => {
@@ -30,7 +30,7 @@ describe("parseAnthropicListing", () => {
   });
 
   it("канонизирует URL (убирает utm) и понимает дату внутри ссылки", () => {
-    expect(byUrl("https://www.anthropic.com/news/joint-statement-cryptography")?.publishedAt).toBe("2026-12-05T00:00:00.000Z");
+    expect(byUrl("https://www.anthropic.com/news/joint-statement-cryptography")?.publishedAt).toBe("2026-12-05T23:59:59.000Z");
   });
 
   it("пропускает ссылки без заголовка, без даты, с неверной датой и чужие сайты", () => {
@@ -38,6 +38,13 @@ describe("parseAnthropicListing", () => {
     expect(urls).not.toContain("https://www.anthropic.com/news/no-date-article");
     expect(urls).not.toContain("https://www.anthropic.com/news/bad-date");
     expect(urls.some((u) => u.includes("example.com"))).toBe(false);
+  });
+
+  it("статья дня D попадает в суточное окно утреннего запуска дня D+1", () => {
+    // Страница даёт только день. С полуночью статья D при запуске в 02:00 UTC дня D+1 была бы «старше» 24 часов и терялась навсегда.
+    const run = Date.parse("2026-12-11T02:00:00Z");
+    const published = Date.parse(byUrl("https://www.anthropic.com/news/risk-report-updates")?.publishedAt ?? "");
+    expect(published).toBeGreaterThanOrEqual(run - 24 * 60 * 60 * 1000);
   });
 
   it("задаёт источник Anthropic", () => {
