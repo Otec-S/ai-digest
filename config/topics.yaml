@@ -1,5 +1,7 @@
 defaults:
-  lookback_hours: 24
+  # 48, а не 24: у OpenAI и HF в фидах дата без времени (00:00), и пост, вышедший днём, выпадал
+  # из окна суточного прогона. Повторов нет — дедуп помнит виденные URL 7 дней.
+  lookback_hours: 48
   max_items: 8
   max_articles_to_fetch: 15
   language: ru
