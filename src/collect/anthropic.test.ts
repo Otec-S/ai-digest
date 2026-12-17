@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { parseAnthropicListing } from "./anthropic.js";
+import { collectFromAnthropicPages, parseAnthropicListing } from "./anthropic.js";
 
 const html = readFileSync(new URL("./fixtures/anthropic-news.html", import.meta.url), "utf-8");
 const BASE = "https://www.anthropic.com/news";
@@ -53,5 +53,21 @@ describe("parseAnthropicListing", () => {
 
   it("возвращает пустой список для страницы без статей", () => {
     expect(parseAnthropicListing("<html><body><p>нет</p></body></html>", BASE)).toEqual([]);
+  });
+});
+
+describe("collectFromAnthropicPages", () => {
+  it("возвращает отчёт по каждой странице; сбой одной не прерывает сбор", async () => {
+    const fetcher = async (url: string) => {
+      if (url === "bad") throw new Error("HTTP 403");
+      return url === "empty" ? [] : parseAnthropicListing(html, BASE);
+    };
+    const { candidates, reports } = await collectFromAnthropicPages(["good", "bad", "empty"], fetcher);
+    expect(candidates.length).toBeGreaterThan(0);
+    expect(reports.map((r) => [r.source, r.kind, r.ok, r.items > 0])).toEqual([
+      ["good", "anthropic_page", true, true],
+      ["bad", "anthropic_page", false, false],
+      ["empty", "anthropic_page", true, false],
+    ]);
   });
 });

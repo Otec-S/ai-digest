@@ -1,7 +1,7 @@
 import { JSDOM, VirtualConsole } from "jsdom";
 import { logger } from "../logger.js";
 import { canonicalizeUrl } from "../dedupe.js";
-import type { Candidate } from "./types.js";
+import type { Candidate, SourceReport } from "./types.js";
 
 const FETCH_TIMEOUT_MS = 15_000;
 const SOURCE_NAME = "Anthropic";
@@ -86,7 +86,7 @@ export function parseAnthropicListing(html: string, baseUrl: string): Candidate[
   return candidates;
 }
 
-async function fetchPage(pageUrl: string): Promise<Candidate[]> {
+export async function fetchPage(pageUrl: string): Promise<Candidate[]> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
   try {
@@ -102,16 +102,27 @@ async function fetchPage(pageUrl: string): Promise<Candidate[]> {
   }
 }
 
-/** Опрашивает страницы-листинги Anthropic. Упавшая страница логируется и не прерывает сбор. */
-export async function collectFromAnthropicPages(pageUrls: string[]): Promise<Candidate[]> {
-  const results = await Promise.allSettled(pageUrls.map(fetchPage));
+/**
+ * Опрашивает страницы-листинги Anthropic. Упавшая страница логируется и не прерывает сбор;
+ * по каждой странице возвращается отчёт. Загрузчик передаётся параметром для тестов.
+ */
+export async function collectFromAnthropicPages(
+  pageUrls: string[],
+  fetcher: (url: string) => Promise<Candidate[]> = fetchPage,
+): Promise<{ candidates: Candidate[]; reports: SourceReport[] }> {
+  const results = await Promise.allSettled(pageUrls.map(fetcher));
   const candidates: Candidate[] = [];
+  const reports: SourceReport[] = [];
   results.forEach((result, index) => {
+    const source = pageUrls[index] as string;
     if (result.status === "fulfilled") {
       candidates.push(...result.value);
+      reports.push({ source, kind: "anthropic_page", ok: true, items: result.value.length });
     } else {
-      logger.warn({ pageUrl: pageUrls[index], error: String(result.reason) }, "Не удалось загрузить страницу Anthropic");
+      const error = String(result.reason);
+      logger.warn({ pageUrl: source, error }, "Не удалось загрузить страницу Anthropic");
+      reports.push({ source, kind: "anthropic_page", ok: false, items: 0, error });
     }
   });
-  return candidates;
+  return { candidates, reports };
 }

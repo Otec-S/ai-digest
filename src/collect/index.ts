@@ -4,7 +4,7 @@ import { collectFromAnthropicPages } from "./anthropic.js";
 import { collectFromFeeds } from "./rss.js";
 import { collectFromSearch, TavilyProvider } from "./search.js";
 import { fetchArticleText } from "./fetchArticle.js";
-import type { Candidate } from "./types.js";
+import type { Candidate, SourceReport } from "./types.js";
 
 function isRecent(candidate: Candidate, sinceMs: number): boolean {
   if (!candidate.publishedAt) return true; // нет даты — не отбрасываем на этом этапе
@@ -24,12 +24,14 @@ export async function collectCandidates(
   topic: TopicConfig,
   sinceMs: number,
   tavilyApiKey?: string,
-): Promise<Candidate[]> {
-  const [fromFeeds, fromAnthropic] = await Promise.all([
+): Promise<{ candidates: Candidate[]; reports: SourceReport[] }> {
+  const [feeds, anthropic] = await Promise.all([
     collectFromFeeds(topic.feeds),
     collectFromAnthropicPages(topic.anthropic_pages),
   ]);
 
+  const fromFeeds = feeds.candidates;
+  const fromAnthropic = anthropic.candidates;
   let fromSearch: Candidate[] = [];
   if (topic.search_queries.length > 0) {
     if (tavilyApiKey) {
@@ -45,9 +47,10 @@ export async function collectCandidates(
     }
   }
 
-  return [...fromFeeds, ...fromAnthropic, ...fromSearch].filter(
+  const candidates = [...fromFeeds, ...fromAnthropic, ...fromSearch].filter(
     (candidate) => isRecent(candidate, sinceMs) && !matchesExcludeKeywords(candidate, topic.exclude_keywords),
   );
+  return { candidates, reports: [...feeds.reports, ...anthropic.reports] };
 }
 
 /** Параллельно вытягивает полный текст для отобранных кандидатов, неудачи оставляют snippet. */

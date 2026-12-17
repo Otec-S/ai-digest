@@ -37,6 +37,17 @@ const MIGRATIONS: string[] = [
     published_at TEXT,
     feedback INTEGER
   )`,
+  // Серия неудач по источникам (ленты и страницы): основа предупреждений о «мёртвых» источниках.
+  `CREATE TABLE IF NOT EXISTS source_health (
+    topic_id TEXT NOT NULL,
+    source TEXT NOT NULL,
+    consecutive_failures INTEGER NOT NULL DEFAULT 0,
+    last_error TEXT,
+    last_ok_at TEXT,
+    last_alert_at TEXT,
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (topic_id, source)
+  )`,
 ];
 
 export type AppDatabase = Database.Database;
