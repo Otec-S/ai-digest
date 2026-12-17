@@ -30,7 +30,8 @@ sudo -u digest npm run build
 ## 4. Конфигурация
 
 Отредактируйте `config/topics.yaml` под свои темы (не забудьте настроить реальные RSS-фиды —
-плейсхолдеры вроде `anthropic.com/news/rss.xml` могут не существовать, проверьте перед запуском).
+плейсхолдеры вроде `anthropic.com/news/rss.xml` могут не существовать, проверьте перед запуском;
+у Anthropic нет RSS, их статьи берутся со страниц через `anthropic_pages`).
 
 Создайте `.env` из примера и заполните секреты:
 
@@ -106,12 +107,32 @@ journalctl -u ai-digest@ai-industry.service -o cat -n 200 | jq 'select(.level >=
 
 ## 8. Обновление после изменений в коде
 
+Если `/opt/ai-digest` — клон репозитория:
+
 ```bash
 cd /opt/ai-digest
 sudo -u digest git pull
 sudo -u digest npm ci
 sudo -u digest npm run build
 ```
+
+Если там обычная папка без `.git` (так сейчас на проде), обновляйте архивом конкретного коммита.
+Он заменяет код и конфиг, но не трогает `.env`, `data/` и `reports/`; перед этим сделайте копию:
+
+```bash
+COMMIT=<хэш коммита из GitHub>
+cp -a /opt/ai-digest /root/ai-digest.bak-$(date +%F)
+curl -fsSL https://codeload.github.com/Otec-S/ai-digest/tar.gz/$COMMIT -o /tmp/ai-digest.tgz
+tar -xzf /tmp/ai-digest.tgz -C /opt/ai-digest --strip-components=1
+chown -R digest:digest /opt/ai-digest
+cd /opt/ai-digest
+sudo -u digest npm ci && sudo -u digest npm run build
+```
+
+Файлы, удалённые в репозитории, архив на сервере не удаляет; если файл убрали из репозитория,
+удалите его вручную. Если менялись `deploy/*.service` или `.timer`, скопируйте их в
+`/etc/systemd/system/` и выполните `systemctl daemon-reload`. Проверка без отправки:
+`sudo -u digest node --env-file=.env dist/index.js run --topic=<id> --dry-run`.
 
 Юниты перечитывать не нужно, если сами файлы `.service`/`.timer` не менялись.
 
