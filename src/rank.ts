@@ -63,12 +63,45 @@ export function scoreCandidate(candidate: Candidate, keywords: string[], now: nu
   return (freshnessScore(candidate.publishedAt, now) + keywordMatchScore(candidate, keywords)) * domainWeight(candidate.url);
 }
 
+/**
+ * Максимальная доля arXiv в топе на отбор. Фид cs.AI даёт сотни статей в сутки, и даже с пониженным
+ * весом он целиком занимал топ (39 из 40), вытесняя новости компаний. Остальные места достаются
+ * другим источникам; если их не хватает, свободные места добирает arXiv.
+ */
+const MAX_ARXIV_SHARE = 0.375;
+
+function isArxiv(url: string): boolean {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "") === "arxiv.org";
+  } catch {
+    return false;
+  }
+}
+
 /** Эвристически ранжирует кандидатов и возвращает топ `topic.max_candidates_to_filter` для предварительного отбора. */
 export function rankCandidates(candidates: Candidate[], topic: TopicConfig, now = Date.now()): Candidate[] {
   const keywords = rankingKeywords(topic);
-  return candidates
+  const limit = topic.max_candidates_to_filter;
+  const sorted = candidates
     .map((candidate) => ({ candidate, score: scoreCandidate(candidate, keywords, now) }))
-    .sort((a, b) => b.score - a.score)
-    .slice(0, topic.max_candidates_to_filter)
-    .map(({ candidate }) => candidate);
+    .sort((a, b) => b.score - a.score);
+
+  const arxivCap = Math.ceil(limit * MAX_ARXIV_SHARE);
+  const picked = new Set<(typeof sorted)[number]>();
+  let arxivCount = 0;
+  for (const entry of sorted) {
+    if (picked.size >= limit) break;
+    if (isArxiv(entry.candidate.url)) {
+      if (arxivCount >= arxivCap) continue;
+      arxivCount++;
+    }
+    picked.add(entry);
+  }
+  // Других источников оказалось мало — добираем оставшиеся места arXiv по скору.
+  for (const entry of sorted) {
+    if (picked.size >= limit) break;
+    picked.add(entry);
+  }
+
+  return sorted.filter((entry) => picked.has(entry)).map(({ candidate }) => candidate);
 }

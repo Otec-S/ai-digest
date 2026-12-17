@@ -35,6 +35,10 @@ Search API) — выбрана вместо Brave, у которого нет б
   Telegram-сообщения (`formatDigestMessages`) уронила боевую отправку с `400 Bad Request`. Тесты
   ловят это плохо, если проверяют `toContain` без явного `not.toContain` на неэкранированный вариант —
   см. `render/telegram.test.ts`.
+- **arXiv вытесняет новости компаний из топа на отбор.** Фид cs.AI даёт сотни статей в сутки с длинными
+  абстрактами; даже с весом 0,4 он занимал 39 мест из 40, и OpenAI/Anthropic/HF до модели не доходили.
+  Поэтому в `rank.ts` есть потолок `MAX_ARXIV_SHARE` (15 из 40); свободные места arXiv добирает, только
+  если других кандидатов не хватает.
 - **zod v3 не умеет сама генерировать JSON Schema.** `agent/schema.ts` держит `agentDigestResultJsonSchema`
   и `filterResultJsonSchema` руками синхронно с zod-схемами — при правке одного не забудьте другое.
 

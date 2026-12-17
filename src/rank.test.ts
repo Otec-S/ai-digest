@@ -56,4 +56,39 @@ describe("rankCandidates", () => {
     );
     expect(ranked[0]?.url).toBe("https://example.com/n");
   });
+
+  it("ограничивает долю arXiv, чтобы новости компаний доходили до отбора", () => {
+    const topic = { ...baseTopic, max_candidates_to_filter: 40 };
+    const papers = Array.from({ length: 50 }, (_, i) =>
+      candidate(`LLM agent framework model release ${i}`, `https://arxiv.org/abs/${i}`),
+    );
+    const old = new Date(now - 48 * 60 * 60 * 1000).toISOString();
+    const news = [1, 2, 3].map((i) => ({ ...candidate(`Company news ${i}`, `https://openai.com/index/n${i}`), publishedAt: old }));
+    const ranked = rankCandidates([...papers, ...news], topic, now);
+    expect(ranked).toHaveLength(40);
+    expect(ranked.filter((c) => c.url.startsWith("https://openai.com")).length).toBe(3);
+  });
+
+  it("оставляет arXiv не больше 15 из 40, если других кандидатов хватает", () => {
+    const topic = { ...baseTopic, max_candidates_to_filter: 40 };
+    const papers = Array.from({ length: 50 }, (_, i) =>
+      candidate(`LLM agent framework model release ${i}`, `https://arxiv.org/abs/${i}`),
+    );
+    const old = new Date(now - 48 * 60 * 60 * 1000).toISOString();
+    const news = Array.from({ length: 30 }, (_, i) => ({
+      ...candidate(`Company news ${i}`, `https://openai.com/index/n${i}`),
+      publishedAt: old,
+    }));
+    const ranked = rankCandidates([...papers, ...news], topic, now);
+    expect(ranked).toHaveLength(40);
+    expect(ranked.filter((c) => c.url.includes("arxiv.org")).length).toBe(15);
+  });
+
+  it("добирает arXiv сверх лимита, если других кандидатов мало", () => {
+    const topic = { ...baseTopic, max_candidates_to_filter: 40 };
+    const papers = Array.from({ length: 50 }, (_, i) => candidate(`paper ${i}`, `https://arxiv.org/abs/${i}`));
+    const ranked = rankCandidates([...papers, candidate("news", "https://openai.com/index/n")], topic, now);
+    expect(ranked).toHaveLength(40);
+    expect(ranked.some((c) => c.url.startsWith("https://openai.com"))).toBe(true);
+  });
 });
