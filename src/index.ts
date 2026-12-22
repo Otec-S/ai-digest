@@ -10,11 +10,11 @@ import { addUsage, emptyUsage } from "./agent/client.js";
 import { buildFilterPrompt } from "./agent/prompt.js";
 import type { DigestResult } from "./agent/schema.js";
 import type { Candidate, SourceReport } from "./collect/types.js";
-import { loadEnv, requireTelegramConfig } from "./env.js";
+import { loadEnv, requireTelegramConfig, resolveAlertConfig } from "./env.js";
 import { renderMarkdownReport, reportPath, writeMarkdownReport } from "./render/markdown.js";
 import { formatDigestMessages, sendDigest } from "./render/telegram.js";
-import { failureExitCode, notifyFailure } from "./notify.js";
-import { findAlerts, formatHealthMessage, markAlerted, recordSourceReports } from "./health.js";
+import { failureExitCode, notifyDeadSources, notifyFailure } from "./notify.js";
+import { recordSourceReports } from "./health.js";
 import { logger } from "./logger.js";
 
 const DEFAULT_CONFIG_PATH = "config/topics.yaml";
@@ -87,27 +87,6 @@ async function run(options: RunOptions): Promise<void> {
     }
     db.close();
     throw error;
-  }
-}
-
-/**
- * Предупреждение о «мёртвых» источниках уходит отдельным сообщением после дайджеста.
- * Сбой самого предупреждения не должен ронять запуск: дайджест уже отправлен.
- */
-async function alertAboutDeadSources(
-  db: ReturnType<typeof openDatabase>,
-  topic: ReturnType<typeof findTopic>,
-  telegramConfig: ReturnType<typeof requireTelegramConfig>,
-  now: Date,
-): Promise<void> {
-  try {
-    const alerts = findAlerts(db, topic.id, [...topic.feeds, ...topic.anthropic_pages], now);
-    if (alerts.length === 0) return;
-    await sendDigest(telegramConfig, [formatHealthMessage(alerts)]);
-    markAlerted(db, topic.id, alerts.map((alert) => alert.source), now);
-    logger.warn({ sources: alerts.map((alert) => alert.source) }, "Отправлено предупреждение о неработающих источниках");
-  } catch (error) {
-    logger.error({ error: String(error) }, "Не удалось отправить предупреждение о неработающих источниках");
   }
 }
 
@@ -206,9 +185,18 @@ async function runPipeline(
 
   const telegramConfig = requireTelegramConfig(env);
   const messages = formatDigestMessages(topic, digest, now);
-  await sendDigest(telegramConfig, messages);
-  logger.info({ messages: messages.length }, "Дайджест отправлен в Telegram");
-  await alertAboutDeadSources(db, topic, telegramConfig, now);
+  if (messages.length > 0) {
+    await sendDigest(telegramConfig, messages);
+    logger.info({ messages: messages.length }, "Дайджест отправлен в Telegram");
+  } else {
+    logger.info("Новостей нет, в Telegram ничего не отправлено");
+  }
+
+  if (!env.TELEGRAM_ALERT_CHAT_ID) {
+    logger.warn("TELEGRAM_ALERT_CHAT_ID не задан: служебные сообщения уходят в канал дайджеста");
+  }
+  const alertConfig = resolveAlertConfig(env) ?? telegramConfig;
+  await notifyDeadSources(db, topic.id, [...topic.feeds, ...topic.anthropic_pages], alertConfig, now);
 
   // Помечаем только то, что модель реально рассмотрела; остальные кандидаты остаются на следующий запуск.
   markCandidatesSeen(db, ranked, topic.id, now);

@@ -74,12 +74,10 @@ describe("formatDigestMessages", () => {
     expect(message).toContain("[example\\.com](https://example.com/article)");
   });
 
-  it("возвращает короткую строку при nothing_new", () => {
-    const digest: DigestResult = { items: [], nothing_new: true };
-    const messages = formatDigestMessages(topic, digest, new Date("2026-09-21T00:00:00Z"));
-
-    expect(messages).toHaveLength(1);
-    expect(messages[0]).toContain("Ничего нового");
+  it("не формирует сообщений, если новостей нет: в канал ничего не уходит", () => {
+    const date = new Date("2026-09-21T00:00:00Z");
+    expect(formatDigestMessages(topic, { items: [], nothing_new: true }, date)).toEqual([]);
+    expect(formatDigestMessages(topic, { items: [], nothing_new: false }, date)).toEqual([]);
   });
 
   it("использует правильные маркеры важности", () => {

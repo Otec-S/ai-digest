@@ -1,4 +1,8 @@
+import type { AppDatabase } from "./db.js";
+import { resolveAlertConfig } from "./env.js";
+import { findAlerts, formatHealthMessage, markAlerted } from "./health.js";
 import { logger } from "./logger.js";
+import { sendTelegramMessage, type TelegramConfig } from "./render/telegram.js";
 
 const TELEGRAM_API_TIMEOUT_MS = 10_000;
 
@@ -21,11 +25,9 @@ export function failureExitCode(alertSent: boolean): number {
  * ошибок, он должен быть максимально простым и не падать сам по себе.
  */
 export async function notifyFailure(topicId: string, error: unknown): Promise<boolean> {
-  const botToken = process.env.TELEGRAM_BOT_TOKEN;
-  const chatId = process.env.TELEGRAM_CHAT_ID;
-
-  if (!botToken || !chatId) {
-    logger.warn("TELEGRAM_BOT_TOKEN/TELEGRAM_CHAT_ID не заданы, алерт не отправлен");
+  const config = resolveAlertConfig(process.env);
+  if (!config) {
+    logger.warn("Бот и чат для алертов не заданы, алерт не отправлен");
     return false;
   }
 
@@ -34,10 +36,10 @@ export async function notifyFailure(topicId: string, error: unknown): Promise<bo
   const timeout = setTimeout(() => controller.abort(), TELEGRAM_API_TIMEOUT_MS);
 
   try {
-    const response = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+    const response = await fetch(`https://api.telegram.org/bot${config.botToken}/sendMessage`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ chat_id: chatId, text }),
+      body: JSON.stringify({ chat_id: config.chatId, text }),
       signal: controller.signal,
     });
     return response.ok;
@@ -46,5 +48,28 @@ export async function notifyFailure(topicId: string, error: unknown): Promise<bo
     return false;
   } finally {
     clearTimeout(timeout);
+  }
+}
+
+/**
+ * Предупреждение о «мёртвых» источниках уходит отдельным сообщением после дайджеста.
+ * Сбой самого предупреждения не должен ронять запуск: дайджест уже отправлен.
+ */
+export async function notifyDeadSources(
+  db: AppDatabase,
+  topicId: string,
+  activeSources: string[],
+  config: TelegramConfig,
+  now: Date,
+): Promise<void> {
+  try {
+    const alerts = findAlerts(db, topicId, activeSources, now);
+    if (alerts.length === 0) return;
+    const sources = alerts.map((alert) => alert.source);
+    await sendTelegramMessage(config, formatHealthMessage(alerts));
+    markAlerted(db, topicId, sources, now);
+    logger.warn({ sources }, "Отправлено предупреждение о неработающих источниках");
+  } catch (error) {
+    logger.error({ error: String(error) }, "Не удалось отправить предупреждение о неработающих источниках");
   }
 }

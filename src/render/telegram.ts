@@ -41,13 +41,14 @@ function formatItemBlock(item: DigestItem): string {
 /**
  * Формирует одно или несколько сообщений в MarkdownV2, готовых к отправке в Telegram.
  * Режет по границам пунктов, если итог превышает лимит в 4096 символов.
+ * Если новостей нет, возвращает пустой список: пустые посты в канал не отправляются.
  */
 export function formatDigestMessages(topic: TopicConfig, digest: DigestResult, date: Date): string[] {
-  const header = `*${escapeMarkdownV2(topic.title)}* · ${escapeMarkdownV2(formatDate(date))}`;
-
   if (digest.nothing_new || digest.items.length === 0) {
-    return [`${header}\n\nНичего нового по теме сегодня нет\\.`];
+    return [];
   }
+
+  const header = `*${escapeMarkdownV2(topic.title)}* · ${escapeMarkdownV2(formatDate(date))}`;
 
   const blocks = digest.items.map(formatItemBlock);
 

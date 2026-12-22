@@ -10,6 +10,12 @@ EnvironmentFile=/opt/ai-digest/.env
 # Срабатывает через OnFailure= в ai-digest@.service — то есть когда сам процесс
 # не смог отправить алерт через notify.ts (упал до инициализации, убит по таймауту systemd и т.п.).
 # Поэтому шлём напрямую через curl, не полагаясь на код приложения.
-ExecStart=/bin/bash -c 'curl -fsS -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
-  --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
+# Личный чат и бот алертов выбираются по тем же правилам, что в resolveAlertConfig (src/env.ts).
+# "$$" — экранирование для systemd: переменные раскрывает bash, а не systemd.
+ExecStart=/bin/bash -c 'token="$$TELEGRAM_BOT_TOKEN"; chat="$$TELEGRAM_CHAT_ID"; \
+  if [ -n "$$TELEGRAM_ALERT_CHAT_ID" ]; then \
+    chat="$$TELEGRAM_ALERT_CHAT_ID"; token="$${TELEGRAM_ALERT_BOT_TOKEN:-$$token}"; \
+  fi; \
+  curl -fsS -X POST "https://api.telegram.org/bot$${token}/sendMessage" \
+  --data-urlencode "chat_id=$${chat}" \
   --data-urlencode "text=⚠️ ai-digest@%i.service завершился аварийно (systemd OnFailure). Смотрите: journalctl -u ai-digest@%i.service -n 50"'

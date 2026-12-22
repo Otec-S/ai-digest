@@ -43,6 +43,8 @@ sudo chmod 600 /opt/ai-digest/.env
 
 Обязательные переменные: `ANTHROPIC_API_KEY`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`.
 `TAVILY_API_KEY` — опционально (без него шаг добора через поиск пропускается).
+`TELEGRAM_ALERT_CHAT_ID` и `TELEGRAM_ALERT_BOT_TOKEN` — опционально: личный чат и бот для сбоев.
+Без `TELEGRAM_ALERT_CHAT_ID` сбои видны подписчикам канала.
 
 ## 5. Часовой пояс
 
